@@ -97,7 +97,7 @@ specification:
     If the `keyField` is configured but not found in the data, an error will be returned.
 
     While the connector is operational, it may be necessary to reconnect. The server provides conditions for reconnection, but it may also terminate the connection. The connector handles these scenarios by attempting to reconnect or notifying the user of the termination.
-  version: (devel)
+  version: v0.5.5
   author: Miquido & Meroxa, Inc.
   source:
     parameters:
