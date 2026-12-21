@@ -16,6 +16,7 @@ package source
 
 import (
 	"context"
+	"time"
 
 	"github.com/conduitio-labs/conduit-connector-salesforce/internal/eventbus"
 	"github.com/conduitio-labs/conduit-connector-salesforce/source/position"
@@ -35,8 +36,20 @@ func (s *Source) Config() sdk.SourceConfig {
 	return &s.config
 }
 
+// NewSource returns the source wrapped in the SDK middleware.
+//
+// sdk.batch.size and sdk.batch.delay are pinned to 0 (passthrough: one record
+// per Read, no read-ahead). SDK v0.18 defaults sdk.batch.size to 100, which
+// would silently switch this connector to read-ahead batching on upgrade.
+// Pinning keeps the existing behavior and keeps connector.yaml and the README
+// saying "0". Moving to batching is a separate decision.
 func NewSource() sdk.Source {
-	return sdk.SourceWithMiddleware(&Source{})
+	s := &Source{}
+	batchSize, batchDelay := 0, time.Duration(0)
+	s.config.BatchSize = &batchSize
+	s.config.BatchDelay = &batchDelay
+
+	return sdk.SourceWithMiddleware(s)
 }
 
 func (s *Source) Open(ctx context.Context, sdkPos opencdc.Position) error {
@@ -52,6 +65,10 @@ func (s *Source) Open(ctx context.Context, sdkPos opencdc.Position) error {
 
 	i, err := newIterator(ctx, c, parsedPosition, s.config)
 	if err != nil {
+		// Teardown does not run the iterator (s.i is nil), so the gRPC
+		// connection opened above would leak.
+		_ = c.Teardown(ctx)
+
 		return errors.Errorf("failed to create subscriber iterator: %w", err)
 	}
 

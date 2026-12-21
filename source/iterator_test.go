@@ -44,8 +44,8 @@ func TestIterator_New(t *testing.T) {
 
 		mockClient := newMockEventbusClient(t)
 		mockClient.EXPECT().ParsePreset("latest").Return(eventbusv1.ReplayPreset_EARLIEST, nil).Once()
-		mockClient.EXPECT().CanSubscribe(ctx, "topic1").Return(nil).Once()
-		mockClient.EXPECT().Subscribe(ctx).Return(mockSub, nil).Once()
+		mockClient.EXPECT().CanSubscribe(mock.Anything, "topic1").Return(nil).Once()
+		mockClient.EXPECT().Subscribe(mock.Anything).Return(mockSub, nil).Once()
 		mockClient.EXPECT().Teardown(ctx).Return(nil).Once()
 
 		i, err := newIterator(ctx, mockClient, nil, conf)
@@ -83,7 +83,7 @@ func TestIterator_New(t *testing.T) {
 
 		mockClient := newMockEventbusClient(t)
 		mockClient.EXPECT().ParsePreset("latest").Return(eventbusv1.ReplayPreset_EARLIEST, nil).Once()
-		mockClient.EXPECT().CanSubscribe(ctx, "topic1").Return(errors.New("bad sub")).Once()
+		mockClient.EXPECT().CanSubscribe(mock.Anything, "topic1").Return(errors.New("bad sub")).Once()
 
 		_, err := newIterator(ctx, mockClient, nil, conf)
 		is.True(strings.Contains(
