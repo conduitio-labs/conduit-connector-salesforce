@@ -56,6 +56,8 @@ type client struct {
 // * gRPC client fails to dial
 // * Fails to auth.
 func NewClient(ctx context.Context, config config.Config) (Client, error) {
+	config.WarnInsecure(ctx)
+
 	oauth, err := newAuthorizer(config.ClientID, config.ClientSecret, config.OAuthEndpoint)
 	if err != nil {
 		return nil, errors.Errorf("failed to initialize auth: %w", err)

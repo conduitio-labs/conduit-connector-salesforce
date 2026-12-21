@@ -128,7 +128,16 @@ pipelines:
           # Type: string
           # Required: yes
           oauthEndpoint: ""
-          # InsecureSkipVerify disables certificate validation
+          # InsecurePlaintext turns TLS off: the OAuth access token and every
+          # record cross the network unencrypted. Use it only against a local
+          # test server, never against Salesforce.
+          # Type: bool
+          # Required: no
+          insecurePlaintext: "false"
+          # Deprecated: use `tlsSkipVerify` (or `insecurePlaintext`). It is
+          # treated as `tlsSkipVerify`: TLS stays on and the server certificate
+          # is not verified. Before v0.5.5 it switched TLS off entirely
+          # (plaintext gRPC).
           # Type: bool
           # Required: no
           insecureSkipVerify: "false"
@@ -149,6 +158,12 @@ pipelines:
           # Type: int
           # Required: no
           retryCount: "10"
+          # TLSSkipVerify keeps TLS on but does not verify the server
+          # certificate. The connection is encrypted but not authenticated: use
+          # it only for testing against a server with a self-signed certificate.
+          # Type: bool
+          # Required: no
+          tlsSkipVerify: "false"
           # Deprecated: use `topicNames` instead.
           # Type: string
           # Required: no
@@ -247,7 +262,16 @@ pipelines:
           # Type: string
           # Required: yes
           topicName: ""
-          # InsecureSkipVerify disables certificate validation
+          # InsecurePlaintext turns TLS off: the OAuth access token and every
+          # record cross the network unencrypted. Use it only against a local
+          # test server, never against Salesforce.
+          # Type: bool
+          # Required: no
+          insecurePlaintext: "false"
+          # Deprecated: use `tlsSkipVerify` (or `insecurePlaintext`). It is
+          # treated as `tlsSkipVerify`: TLS stays on and the server certificate
+          # is not verified. Before v0.5.5 it switched TLS off entirely
+          # (plaintext gRPC).
           # Type: bool
           # Required: no
           insecureSkipVerify: "false"
@@ -259,6 +283,12 @@ pipelines:
           # Type: int
           # Required: no
           retryCount: "10"
+          # TLSSkipVerify keeps TLS on but does not verify the server
+          # certificate. The connection is encrypted but not authenticated: use
+          # it only for testing against a server with a self-signed certificate.
+          # Type: bool
+          # Required: no
+          tlsSkipVerify: "false"
           # Maximum delay before an incomplete batch is written to the
           # destination.
           # Type: duration

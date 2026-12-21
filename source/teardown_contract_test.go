@@ -196,13 +196,13 @@ func (f *fakeSalesforce) Subscribe(stream eventbusv1.PubSub_SubscribeServer) err
 // window (an explicit size with delay 0 would wait for a full batch).
 func (f *fakeSalesforce) cfg(batch string) config.Config {
 	c := config.Config{
-		"clientID":           "id",
-		"clientSecret":       "secret",
-		"oauthEndpoint":      f.oauth.URL,
-		"pubsubAddress":      f.addr,
-		"insecureSkipVerify": "true", // plaintext gRPC, see grpc.go
-		"topicNames":         "/event/Test__e",
-		"sdk.batch.size":     batch,
+		"clientID":          "id",
+		"clientSecret":      "secret",
+		"oauthEndpoint":     f.oauth.URL,
+		"pubsubAddress":     f.addr,
+		"insecurePlaintext": "true", // the fake server has no TLS
+		"topicNames":        "/event/Test__e",
+		"sdk.batch.size":    batch,
 	}
 	if batch != "0" {
 		c["sdk.batch.delay"] = "100ms"
