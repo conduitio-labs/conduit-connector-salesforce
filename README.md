@@ -114,6 +114,7 @@ pipelines:
     connectors:
       - id: example
         plugin: "salesforce"
+        type: source
         settings:
           # ClientID is the client id from the salesforce app
           # Type: string
@@ -228,6 +229,7 @@ pipelines:
     connectors:
       - id: example
         plugin: "salesforce"
+        type: destination
         settings:
           # ClientID is the client id from the salesforce app
           # Type: string
