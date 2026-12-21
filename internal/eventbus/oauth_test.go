@@ -94,7 +94,7 @@ func Test_Authorize(t *testing.T) {
 						"client_id=client123&client_secret=secret123&grant_type=client_credentials",
 					)
 					w.WriteHeader(http.StatusOK)
-					err := json.NewEncoder(w).Encode(&token{
+					err := json.NewEncoder(w).Encode(&token{ //nolint:gosec // G117: fake token in a test fixture, not a secret
 						ID:          "test123",
 						AccessToken: "access-token-123",
 						InstanceURL: "foobar.sfdc.cloud",
@@ -128,7 +128,7 @@ func Test_Authorize(t *testing.T) {
 						"client_id=client123&client_secret=secret123&grant_type=client_credentials",
 					)
 					w.WriteHeader(http.StatusOK)
-					err := json.NewEncoder(w).Encode(&token{
+					err := json.NewEncoder(w).Encode(&token{ //nolint:gosec // G117: fake token in a test fixture, not a secret
 						ID:          "test123",
 						AccessToken: "access-token-123",
 						InstanceURL: "foobar.sfdc.cloud",
@@ -162,7 +162,7 @@ func Test_Authorize(t *testing.T) {
 						"client_id=client123&client_secret=secret123&grant_type=client_credentials",
 					)
 					w.WriteHeader(http.StatusOK)
-					err := json.NewEncoder(w).Encode(&token{
+					err := json.NewEncoder(w).Encode(&token{ //nolint:gosec // G117: fake token in a test fixture, not a secret
 						ID:          "test123",
 						AccessToken: "access-token-123",
 						InstanceURL: "foobar.sfdc.cloud",
