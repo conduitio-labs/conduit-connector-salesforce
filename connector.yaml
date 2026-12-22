@@ -97,7 +97,7 @@ specification:
     If the `keyField` is configured but not found in the data, an error will be returned.
 
     While the connector is operational, it may be necessary to reconnect. The server provides conditions for reconnection, but it may also terminate the connection. The connector handles these scenarios by attempting to reconnect or notifying the user of the termination.
-  version: (devel)
+  version: v0.5.5
   author: Miquido & Meroxa, Inc.
   source:
     parameters:
@@ -122,8 +122,19 @@ specification:
         validations:
           - type: required
             value: ""
+      - name: insecurePlaintext
+        description: |-
+          InsecurePlaintext turns TLS off: the OAuth access token and every record
+          cross the network unencrypted. Use it only against a local test server,
+          never against Salesforce.
+        type: bool
+        default: "false"
+        validations: []
       - name: insecureSkipVerify
-        description: InsecureSkipVerify disables certificate validation
+        description: |-
+          Deprecated: use `tlsSkipVerify` (or `insecurePlaintext`). It is treated as
+          `tlsSkipVerify`: TLS stays on and the server certificate is not verified.
+          Before v0.5.5 it switched TLS off entirely (plaintext gRPC).
         type: bool
         default: "false"
         validations: []
@@ -149,6 +160,14 @@ specification:
         type: int
         default: "10"
         validations: []
+      - name: tlsSkipVerify
+        description: |-
+          TLSSkipVerify keeps TLS on but does not verify the server certificate.
+          The connection is encrypted but not authenticated: use it only for
+          testing against a server with a self-signed certificate.
+        type: bool
+        default: "false"
+        validations: []
       - name: topicName
         description: 'Deprecated: use `topicNames` instead.'
         type: string
@@ -160,9 +179,11 @@ specification:
         default: ""
         validations: []
       - name: sdk.batch.delay
-        description: Maximum delay before an incomplete batch is read from the source.
+        description: |-
+          Maximum delay before an incomplete batch is read from the source. 0
+          returns what is already queued without waiting.
         type: duration
-        default: "0"
+        default: 0s
         validations: []
       - name: sdk.batch.size
         description: Maximum size of batch before it gets read from the source.
@@ -249,8 +270,19 @@ specification:
         validations:
           - type: required
             value: ""
+      - name: insecurePlaintext
+        description: |-
+          InsecurePlaintext turns TLS off: the OAuth access token and every record
+          cross the network unencrypted. Use it only against a local test server,
+          never against Salesforce.
+        type: bool
+        default: "false"
+        validations: []
       - name: insecureSkipVerify
-        description: InsecureSkipVerify disables certificate validation
+        description: |-
+          Deprecated: use `tlsSkipVerify` (or `insecurePlaintext`). It is treated as
+          `tlsSkipVerify`: TLS stays on and the server certificate is not verified.
+          Before v0.5.5 it switched TLS off entirely (plaintext gRPC).
         type: bool
         default: "false"
         validations: []
@@ -263,6 +295,14 @@ specification:
         description: Number of retries allowed per read before the connector errors out
         type: int
         default: "10"
+        validations: []
+      - name: tlsSkipVerify
+        description: |-
+          TLSSkipVerify keeps TLS on but does not verify the server certificate.
+          The connection is encrypted but not authenticated: use it only for
+          testing against a server with a self-signed certificate.
+        type: bool
+        default: "false"
         validations: []
       - name: sdk.batch.delay
         description: Maximum delay before an incomplete batch is written to the destination.
@@ -297,7 +337,7 @@ specification:
       - name: sdk.record.format
         description: |-
           The format of the output record. See the Conduit documentation for a full
-          list of supported formats (https://conduit.io/docs/using/connectors/configuration-parameters/output-format).
+          list of supported formats (https://conduitdata.io/docs/using/connectors/configuration-parameters/output-format).
         type: string
         default: opencdc/json
         validations: []

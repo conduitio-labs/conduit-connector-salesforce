@@ -46,6 +46,8 @@ type Config struct {
 func (c *Config) Validate(ctx context.Context) error {
 	var errs []error
 
+	errs = append(errs, c.Config.Validate(ctx))
+
 	if c.TopicName != "" {
 		sdk.Logger(ctx).Warn().
 			Msg(`"topicName" is deprecated, use "topicNames" instead.`)

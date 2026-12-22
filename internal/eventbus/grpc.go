@@ -16,6 +16,7 @@ package eventbus
 
 import (
 	"context"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
 
@@ -93,24 +94,31 @@ func (c *grpcClientExt) WithServiceConfig() grpc.DialOption {
 	return grpc.WithDefaultServiceConfig(string(v))
 }
 
-// WithTransportCredentials returns gRPC credentials dial option.
-// Insecure credentials are returned when verification is disabled.
-// Default system cert pool is used when available.
+// WithTransportCredentials returns the gRPC credentials dial option.
+// TLS with certificate verification (system roots) is the default. Skipping
+// verification and plaintext are explicit opt-ins (config.Transport).
 func (c *grpcClientExt) WithTransportCredentials() grpc.DialOption {
-	if c.config.InsecureSkipVerify {
-		return grpc.WithTransportCredentials(insecure.NewCredentials())
+	return grpc.WithTransportCredentials(transportCredentials(c.config))
+}
+
+func transportCredentials(conf config.Config) credentials.TransportCredentials {
+	switch conf.Transport() {
+	case config.TransportPlaintext:
+		return insecure.NewCredentials()
+	case config.TransportTLSSkipVerify:
+		//nolint:gosec // explicit opt-in (tlsSkipVerify), warned about at Open
+		return credentials.NewTLS(&tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12})
+	case config.TransportTLS:
 	}
 
 	pool, err := x509.SystemCertPool()
 	if err != nil {
-		return grpc.WithTransportCredentials(
-			credentials.NewClientTLSFromCert(x509.NewCertPool(), ""),
-		)
+		// Never fall back to something weaker: an empty pool rejects every
+		// server certificate, so the connection fails closed.
+		pool = x509.NewCertPool()
 	}
 
-	return grpc.WithTransportCredentials(
-		credentials.NewClientTLSFromCert(pool, ""),
-	)
+	return credentials.NewTLS(&tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12})
 }
 
 // streamInterceptor will retry all stream requests failing with auth errors.

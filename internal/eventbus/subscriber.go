@@ -102,26 +102,34 @@ func (s *Subscriber) Run(ctx context.Context) error {
 	// N.B. This is the recovery loop. When the processing go-routine exits
 	//      with errors, there will be an attempt to recover the subscriber.
 	for {
-		errChan := make(chan error)
+		// Buffered so the goroutine can always deliver its result and exit.
+		errChan := make(chan error, 1)
 
 		go func() {
-			defer close(errChan)
-			if err := s.process(ctx); err != nil {
+			err := s.process(ctx)
+			if err != nil {
 				s.logger.Error().Err(err).Msg("sendrecv exited with error")
-				errChan <- err
 			}
+			errChan <- err
 		}()
 
 		// Recover using the parent context.
+		var err error
 		select {
-		case err := <-errChan:
-			if fatalErr := s.recoverErr(ctx, err); fatalErr != nil {
-				return fatalErr
-			}
+		case err = <-errChan:
 		case <-ctx.Done():
-			if ctxErr := s.recoverErr(ctx, ctx.Err()); ctxErr != nil {
-				return ctxErr
+			// process stops on ctx (its stream and its send to the events
+			// channel both end with it). Wait for it, so that no goroutine
+			// is left sending on the events channel or touching s.sub
+			// while recovery replaces the stream.
+			if perr := <-errChan; perr != nil {
+				s.logger.Debug().Err(perr).Msg("sendrecv stopped")
 			}
+			err = ctx.Err()
+		}
+
+		if fatalErr := s.recoverErr(ctx, err); fatalErr != nil {
+			return fatalErr
 		}
 	}
 }
@@ -191,10 +199,20 @@ func (s *Subscriber) process(ctx context.Context) error {
 				return errors.Errorf("failed to build record: %w", err)
 			}
 
-			s.events <- e
+			select {
+			case s.events <- e:
+			case <-ctx.Done():
+				// The event was not handed out, so it is not part of the
+				// resume position: it is read again after a restart.
+				return ctx.Err()
+			}
 
-			s.lastReplayID = resp.LatestReplayId
-			lastReplayID = resp.LatestReplayId
+			// Invariant 3: resume after the last event handed out, not after
+			// the last event of the response. Recovery mid-response (for
+			// example an expired token while building event k) would
+			// otherwise skip events k..n of the same response.
+			s.lastReplayID = e.ReplayID
+			lastReplayID = e.ReplayID
 			total++
 		}
 

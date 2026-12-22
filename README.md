@@ -114,6 +114,7 @@ pipelines:
     connectors:
       - id: example
         plugin: "salesforce"
+        type: source
         settings:
           # ClientID is the client id from the salesforce app
           # Type: string
@@ -127,7 +128,16 @@ pipelines:
           # Type: string
           # Required: yes
           oauthEndpoint: ""
-          # InsecureSkipVerify disables certificate validation
+          # InsecurePlaintext turns TLS off: the OAuth access token and every
+          # record cross the network unencrypted. Use it only against a local
+          # test server, never against Salesforce.
+          # Type: bool
+          # Required: no
+          insecurePlaintext: "false"
+          # Deprecated: use `tlsSkipVerify` (or `insecurePlaintext`). It is
+          # treated as `tlsSkipVerify`: TLS stays on and the server certificate
+          # is not verified. Before v0.5.5 it switched TLS off entirely
+          # (plaintext gRPC).
           # Type: bool
           # Required: no
           insecureSkipVerify: "false"
@@ -148,6 +158,12 @@ pipelines:
           # Type: int
           # Required: no
           retryCount: "10"
+          # TLSSkipVerify keeps TLS on but does not verify the server
+          # certificate. The connection is encrypted but not authenticated: use
+          # it only for testing against a server with a self-signed certificate.
+          # Type: bool
+          # Required: no
+          tlsSkipVerify: "false"
           # Deprecated: use `topicNames` instead.
           # Type: string
           # Required: no
@@ -156,10 +172,11 @@ pipelines:
           # Type: string
           # Required: no
           topicNames: ""
-          # Maximum delay before an incomplete batch is read from the source.
+          # Maximum delay before an incomplete batch is read from the source. 0
+          # returns what is already queued without waiting.
           # Type: duration
           # Required: no
-          sdk.batch.delay: "0"
+          sdk.batch.delay: "0s"
           # Maximum size of batch before it gets read from the source.
           # Type: int
           # Required: no
@@ -227,6 +244,7 @@ pipelines:
     connectors:
       - id: example
         plugin: "salesforce"
+        type: destination
         settings:
           # ClientID is the client id from the salesforce app
           # Type: string
@@ -244,7 +262,16 @@ pipelines:
           # Type: string
           # Required: yes
           topicName: ""
-          # InsecureSkipVerify disables certificate validation
+          # InsecurePlaintext turns TLS off: the OAuth access token and every
+          # record cross the network unencrypted. Use it only against a local
+          # test server, never against Salesforce.
+          # Type: bool
+          # Required: no
+          insecurePlaintext: "false"
+          # Deprecated: use `tlsSkipVerify` (or `insecurePlaintext`). It is
+          # treated as `tlsSkipVerify`: TLS stays on and the server certificate
+          # is not verified. Before v0.5.5 it switched TLS off entirely
+          # (plaintext gRPC).
           # Type: bool
           # Required: no
           insecureSkipVerify: "false"
@@ -256,6 +283,12 @@ pipelines:
           # Type: int
           # Required: no
           retryCount: "10"
+          # TLSSkipVerify keeps TLS on but does not verify the server
+          # certificate. The connection is encrypted but not authenticated: use
+          # it only for testing against a server with a self-signed certificate.
+          # Type: bool
+          # Required: no
+          tlsSkipVerify: "false"
           # Maximum delay before an incomplete batch is written to the
           # destination.
           # Type: duration
@@ -279,7 +312,7 @@ pipelines:
           sdk.rate.perSecond: "0"
           # The format of the output record. See the Conduit documentation for a
           # full list of supported formats
-          # (https://conduit.io/docs/using/connectors/configuration-parameters/output-format).
+          # (https://conduitdata.io/docs/using/connectors/configuration-parameters/output-format).
           # Type: string
           # Required: no
           sdk.record.format: "opencdc/json"

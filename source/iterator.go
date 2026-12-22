@@ -61,6 +61,9 @@ func newIterator(ctx context.Context, c eventbusClient, pos *position.Position, 
 	}
 
 	if err := i.startSubscribers(ctx); err != nil {
+		// Stop any stream opened for an earlier topic.
+		t.Kill(err)
+
 		return nil, errors.Errorf("failed to start subscribers: %w", err)
 	}
 
@@ -71,17 +74,43 @@ func (i *iterator) Next(ctx context.Context) (opencdc.Record, error) {
 	select {
 	case <-ctx.Done():
 		return opencdc.Record{}, errors.Errorf("iterator stopped: %w", ctx.Err())
+	case <-i.dead():
+		return opencdc.Record{}, i.endOfEvents(ctx)
 	case e, ok := <-i.events:
 		if !ok { // closed
-			if err := i.acks.Wait(ctx); err != nil {
-				return opencdc.Record{}, errors.Errorf("failed to wait for acks: %w", err)
-			}
-			return opencdc.Record{}, errors.Errorf("end of events: %w", i.t.Err())
+			return opencdc.Record{}, i.endOfEvents(ctx)
 		}
 
 		i.acks.Add(1)
 		return i.buildRecord(ctx, e), nil
 	}
+}
+
+// dead is closed once every subscriber goroutine has exited. The events
+// channel is never closed: subscribers are its only senders, and closing it
+// from another goroutine while one of them is blocked in (or about to enter) a
+// send panics.
+func (i *iterator) dead() <-chan struct{} {
+	if i.t == nil {
+		return nil
+	}
+
+	return i.t.Dead()
+}
+
+func (i *iterator) endOfEvents(ctx context.Context) error {
+	// Invariant 1: report the end only after every record handed out has
+	// been acked.
+	if err := i.acks.Wait(ctx); err != nil {
+		return errors.Errorf("failed to wait for acks: %w", err)
+	}
+
+	var cause error
+	if i.t != nil {
+		cause = i.t.Err()
+	}
+
+	return errors.Errorf("end of events: %w", cause)
 }
 
 func (i *iterator) Ack(_ context.Context, _ opencdc.Position) error {
@@ -125,7 +154,9 @@ func (i *iterator) startSubscribers(ctx context.Context) error {
 	}
 
 	for _, topic := range i.config.TopicNames {
-		sub, err := eventbus.NewSubscriber(ctx, i.c, i.events, eventbus.TopicConfig{
+		// The stream lives on the tomb's context, so killing the tomb
+		// unblocks a Recv that is waiting on the server.
+		sub, err := eventbus.NewSubscriber(i.t.Context(ctx), i.c, i.events, eventbus.TopicConfig{
 			TopicName:    topic,
 			ReplayID:     i.lastPosition.Topics[topic].ReplayID,
 			ReplayPreset: replayPreset,
@@ -142,11 +173,6 @@ func (i *iterator) startSubscribers(ctx context.Context) error {
 			return sub.Run(i.t.Context(context.TODO()))
 		})
 	}
-
-	go func() {
-		<-i.t.Dead()
-		close(i.events)
-	}()
 
 	return nil
 }
